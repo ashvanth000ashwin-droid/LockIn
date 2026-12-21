@@ -9,6 +9,7 @@ supabase/.temp/
 test-results/
 test-results-live/
 playwright-report/
+public/lockin/coach-markdown.bundle.mjs
 .vercel/
 lockin-backup-*.json
 lockin-backup-*.csv

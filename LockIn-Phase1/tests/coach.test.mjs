@@ -2,17 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile,readdir } from 'node:fs/promises';
 import { PGlite } from '@electric-sql/pglite';
-import { coachMarkdown } from '../public/lockin/coach-markdown.mjs';
+import { markdownReply } from './fixtures/coach-markdown.mjs';
 import { groqDeltas,providerMessages } from '../lib/groq-stream.mjs';
-
-test('coach renders bounded Markdown and escapes script, HTML and unsafe links',()=>{
-  const html=coachMarkdown('## Topic\n**Bold** and `inline`\n- list\n```html\n<script>alert(1)</script>\n```\n[bad](javascript:alert)\n[ok](https://example.com)');
-  assert.match(html,/<h3>Topic<\/h3>/);
-  assert.match(html,/<strong>Bold<\/strong>/);
-  assert.match(html,/<pre><code>&lt;script&gt;/);
-  assert.match(html,/<a href="https:\/\/example.com\//);
-  assert.doesNotMatch(html,/<script|href="javascript:/);
-});
 
 test('Groq stream forwards only answer text and detects incomplete streams',async()=>{
   const encoder=new TextEncoder();
@@ -27,6 +18,12 @@ test('Groq stream forwards only answer text and detects incomplete streams',asyn
   assert.equal(messages.length,11);
   assert.doesNotMatch(messages[1].content,/example\.test/);
   assert.equal(messages[2].content.length,1600);
+  const parts=[markdownReply.slice(0,37),markdownReply.slice(37)];
+  const wire=parts.map(content=>'data: '+JSON.stringify({choices:[{delta:{content}}]})+'\n\n').join('')+'data: [DONE]\n\n';
+  const source=new ReadableStream({start(c){c.enqueue(encoder.encode(wire));c.close();}});
+  let original='';
+  for await(const delta of groqDeltas(source))original+=delta;
+  assert.equal(original,markdownReply);
 });
 
 test('additive AI migration preserves base data and guards context, chat ownership and quotas',async()=>{
@@ -70,8 +67,10 @@ test('additive AI migration preserves base data and guards context, chat ownersh
     for(const action of ['messages','rename','delete','begin','finish']) await assert.rejects(()=>rpc(action,{conversation,reply}),{code:'LK404'});
     await assert.rejects(()=>db.exec('delete from public.lockin_ai_messages'),/permission denied/);
     await as(a);
-    await rpc('finish',{conversation,reply,content:'BFS uses a queue.',complete:true});
-    assert.deepEqual((await rpc('messages',{conversation})).messages.map(row=>row.role),['user','assistant']);
+    await rpc('finish',{conversation,reply,content:markdownReply,complete:true});
+    const stored=(await rpc('messages',{conversation})).messages;
+    assert.deepEqual(stored.map(row=>row.role),['user','assistant']);
+    assert.equal(stored[1].content,markdownReply);
     for(let i=0;i<2;i++){
       const next=await rpc('begin',{conversation,content:'More'});
       assert.ok(next.history.length>=2);

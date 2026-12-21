@@ -1,4 +1,4 @@
-import { coachMarkdown } from './coach-markdown.mjs';
+import { coachMarkdown,prepareCoachMarkdown } from './coach-markdown.mjs';
 
 const text=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const control=(label,action,disabled=false)=>'<button type="button" class="btn" data-coach="'+action+'"'+(disabled?' disabled':'')+'>'+label+'</button>';
@@ -34,6 +34,7 @@ export function createCoach({render,preview,isActive}) {
   async function enter() {
     if(preview) return;
     await run(async()=>{
+      await prepareCoachMarkdown();
       await loadThreads();
       if(!state.threads.some(row=>row.id===state.thread)) state.thread=state.threads[0]?.id??null;
       if(state.thread) await loadMessages();
@@ -54,6 +55,15 @@ export function createCoach({render,preview,isActive}) {
     state.messages.push({role:'user',content:prompt,status:'complete'});
     update();scroll();
     let reader;
+    let frame;
+    function paintStream() {
+      frame=undefined;
+      const output=document.querySelector('[data-coach-stream]');
+      if(output) {
+        output.innerHTML=coachMarkdown(state.answer);
+        scroll();
+      }
+    }
     try {
       const response=await request('send',{conversation:state.thread,content:prompt,personalize:state.personalize},true);
       reader=response.body.getReader();
@@ -71,11 +81,7 @@ export function createCoach({render,preview,isActive}) {
           if(event.type==='done') completed=true;
           if(event.type==='delta') {
             state.answer+=event.content;
-            const output=document.querySelector('[data-coach-stream]');
-            if(output) {
-              output.textContent=state.answer;
-              scroll();
-            }
+            frame??=requestAnimationFrame(paintStream);
           }
         }
       }
@@ -89,6 +95,7 @@ export function createCoach({render,preview,isActive}) {
       } catch {state.draft=prompt;}
       throw error;
     } finally {
+      if(frame!==undefined) cancelAnimationFrame(frame);
       await reader?.cancel().catch(()=>{});
       reader?.releaseLock();
       state.streaming=false;state.answer='';
@@ -101,7 +108,7 @@ export function createCoach({render,preview,isActive}) {
     const current=state.threads.find(row=>row.id===state.thread);
     const rows=state.messages.map(row=>'<article class="coach-message '+(row.role==='user'?'coach-user':'')+'"><strong>'+
       (row.role==='user'?'You':'Coach')+'</strong>'+
-      (row.role==='user'?'<p class="coach-text">'+text(row.content)+'</p>':coachMarkdown(row.content))+
+      (row.role==='user'?'<p class="coach-text">'+text(row.content)+'</p>':'<div class="coach-markdown">'+coachMarkdown(row.content)+'</div>')+
       (row.status==='failed'?'<p class="muted">Reply interrupted.</p>':row.status==='pending'?'<p class="muted">Reply pending. Refresh this chat to check its status.</p>':'')+'</article>').join('');
     return head+'<div class="coach-layout"><section class="panel learning-panel"><h2>Conversations</h2>'+
       '<div class="learning-actions">'+control('New chat','new',state.busy)+control('Refresh chats','refresh',state.busy)+'</div>'+
@@ -114,7 +121,7 @@ export function createCoach({render,preview,isActive}) {
       '<div class="coach-messages" tabindex="0" aria-label="Chat messages">'+
       (state.older?control('Load older messages','older',state.busy):'')+
       (rows || '<p class="muted">Try “Help me plan today” or “Interview me on database indexes.”</p>')+
-      (state.streaming?'<article class="coach-message"><strong>Coach</strong><p class="coach-text" data-coach-stream>'+text(state.answer)+'</p></article>':'')+'</div>'+
+      (state.streaming?'<article class="coach-message"><strong>Coach</strong><div class="coach-markdown" data-coach-stream>'+coachMarkdown(state.answer)+'</div></article>':'')+'</div>'+
       '<form data-coach-form="send"><label class="field"><span>Message</span><textarea name="message" aria-label="Message" rows="3" maxlength="2000" required'+disabled+'>'+text(state.draft)+'</textarea></label>'+
       '<label class="check-label"><input type="checkbox" name="personalize"'+(state.personalize?' checked':'')+disabled+'> Include my study summary with replies</label>'+
       '<p class="muted">Messages and recent chat history are sent to Groq. Study context is optional. Avoid including passwords or private notes.</p>'+

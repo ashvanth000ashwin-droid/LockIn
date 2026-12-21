@@ -118,3 +118,7 @@ The AI migration is available in LockIn-test. The reviewed SQL explicitly enable
 The local production build passed all 22 regression tests. The live Playwright suite passed against LockIn-test and Groq. It verified multiple real streamed deltas, a personalized recommendation with the exact DSA seconds from recorded data, saved responses after reload, 360 px and 390 px layouts, cross-account denial through both API and RLS, and a pre-provider HTTP 429. The temporary log and chat were removed, and both accounts’ existing workspace and conversation snapshots matched afterward.
 
 AI-2 is prepared for the existing Vercel deployment. The release commit is local. Production needs the server-side GROQ_API_KEY and a deployment of the commit. AI-3 is outside this release.
+
+### AI Coach Markdown fix
+
+Streaming and saved replies share a GFM renderer, with HTML sanitization and locally bundled syntax highlighting. A desktop and mobile browser test compares the markup before stream completion with the saved and reloaded reply. The same fixture verifies that Groq delta decoding and PostgreSQL readback preserve the Markdown. The fix requires only an application deploy.
