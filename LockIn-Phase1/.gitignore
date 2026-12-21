@@ -1,0 +1,14 @@
+node_modules/
+.next/
+.env*
+!.env.example
+next-env.d.ts
+*.tsbuildinfo
+supabase/.temp/
+.npm-cache/
+test-results/
+test-results-live/
+playwright-report/
+.vercel/
+lockin-backup-*.json
+lockin-backup-*.csv

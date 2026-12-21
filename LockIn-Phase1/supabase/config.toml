@@ -1,0 +1,18 @@
+project_id = "lockin"
+[api]
+enabled = true
+port = 54321
+schemas = ["public", "graphql_public"]
+[db]
+port = 54322
+major_version = 15
+[db.seed]
+enabled = false
+[auth]
+enabled = true
+site_url = "http://localhost:3000"
+additional_redirect_urls = ["http://localhost:3000/auth/confirm"]
+[auth.email]
+enable_signup = true
+enable_confirmations = false
+

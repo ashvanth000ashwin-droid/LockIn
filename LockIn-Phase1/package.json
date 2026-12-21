@@ -1,0 +1,41 @@
+{
+  "name": "lockin",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "preview": "node scripts/preview.mjs",
+    "test": "node --test tests/domain.test.mjs tests/learning.test.mjs tests/migrations.test.mjs tests/planner.test.mjs tests/reports.test.mjs",
+    "test:db": "supabase test db",
+    "test:browser": "playwright test",
+    "test:browser:live": "playwright test --config=playwright.live.config.mjs",
+    "test:integration": "node --env-file=.env.local --env-file-if-exists=.env.test.local tests/supabase.integration.mjs",
+    "test:integration:phase2": "node --env-file=.env.local tests/phase-two.integration.mjs",
+    "test:integration:phase3": "node --env-file=.env.local tests/phase-three.integration.mjs",
+    "test:integration:phase4": "node --env-file=.env.local tests/phase-four.integration.mjs"
+  },
+  "dependencies": {
+    "@supabase/ssr": "^0.8.0",
+    "@supabase/supabase-js": "^2.89.0",
+    "next": "^16.1.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@electric-sql/pglite": "^0.6.3",
+    "@playwright/test": "^1.66.1",
+    "@tailwindcss/postcss": "^4.1",
+    "@types/node": "^22",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "tailwindcss": "^4.1",
+    "typescript": "^5.9"
+  }
+}
