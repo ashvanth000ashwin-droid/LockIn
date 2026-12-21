@@ -95,4 +95,26 @@ Weekly targets use minutes. Older learning entries lack dated first-solve histor
 
 Phase 4 was approved. The local Git repository was initialized on main. The release build passed, all 61 candidate files were screened without printing credential values, and Git ignore checks passed for env files, database dumps, backups, archives, Vercel metadata and browser test output. The example env template remains eligible for Git.
 
-Production will use the existing LockIn-test Supabase project. All six previously applied migrations and existing accounts remain in place. The GitHub and Vercel runbook is in the application README. Vercel has no production URL yet, so setting the exact Supabase Site URL and redirect allowlist and verifying a real account on the deployment are pending.
+Production will use the existing LockIn-test Supabase project. All six previously applied migrations and existing accounts remain in place. The GitHub and Vercel runbook is in the application README. Vercel production is live at https://lockin07.vercel.app. An existing LockIn-test account passed deployed login, cookie session, Today, Analytics, backup dry run and sign-out. The unauthenticated API guard and invalid confirmation callback also passed. The Supabase dashboard redirect settings and a valid email confirmation still need verification.
+
+## LockIn AI — AI-1 and AI-2
+
+AI Coach is implemented for local review. Its responsive interface supports streaming, Markdown and code blocks, conversation creation, rename, deletion, paging, recovery after interruption, and rate-limit feedback. Conversations and messages are private to the authenticated owner. Chat persistence is separate from the existing workspace backup format.
+
+The server-only Groq integration uses `openai/gpt-oss-120b` and `GROQ_API_KEY`. The model was confirmed in official Groq documentation and via the configured account’s model endpoint. A real streamed synthetic request succeeded without sending workspace data.
+
+Personalization is opt-in. Its read-only, owner-filtered summary contains Kolkata timetable and mission status, study totals, weekly targets, DSA patterns and recent problems, roadmaps and confidence, due revisions, and upcoming commitment times and exam preparation. It omits account identity, notes, reflections, private calendar descriptions and resource links. There is no action or tool that allows Groq to write study data.
+
+The additive AI migration introduces private chat tables and a quota ledger. Every AI app request requires an authenticated cookie session and exact origin. Quota reservations happen before provider calls and survive chat deletion. Limits are 3 requests per minute and 15 per day per owner, with shared limits of 8 per minute and 60 per day. Prompts, history, context and output are bounded.
+
+The AI migration passed isolated PostgreSQL tests. The live release results are recorded below.
+
+Verification passed: 22 Node and isolated PostgreSQL tests, 10 Playwright journeys, Next.js production build, local AI API guards (anonymous 401 and foreign-origin 403), and one real Groq streaming smoke test. The authenticated coach browser journey used stubbed AI responses. The Groq key was absent from all 27 browser-served assets checked, and .env.local is ignored by Git. AI-2 is ready for review.
+
+### AI-2 release verification
+
+The AI migration is available in LockIn-test. The reviewed SQL explicitly enables RLS on the two public chat tables and the private quota ledger. Its delete statements run only inside the AI function for an owner-selected chat or expired quota entries. The migration itself preserves existing application records. The isolated database suite verified quota-ledger RLS, forbidden direct access, and per-account and shared daily limits.
+
+The local production build passed all 22 regression tests. The live Playwright suite passed against LockIn-test and Groq. It verified multiple real streamed deltas, a personalized recommendation with the exact DSA seconds from recorded data, saved responses after reload, 360 px and 390 px layouts, cross-account denial through both API and RLS, and a pre-provider HTTP 429. The temporary log and chat were removed, and both accounts’ existing workspace and conversation snapshots matched afterward.
+
+AI-2 is prepared for the existing Vercel deployment. The release commit is local. Production needs the server-side GROQ_API_KEY and a deployment of the commit. AI-3 is outside this release.

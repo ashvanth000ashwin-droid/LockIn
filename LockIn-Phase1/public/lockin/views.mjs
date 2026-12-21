@@ -29,7 +29,7 @@ const paths = {
 };
 export const icon = (name, size = 18) => '<svg aria-hidden="true" viewBox="0 0 24 24" width="'+size+'" height="'+size+'" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">'+(paths[name] ?? paths.today)+'</svg>';
 const subjectIcon = { dsa: "code", cs: "book", stack: "layers", design: "layers", gym: "gym", break: "cup" };
-const nav = [["today","Today"],["timetable","Timetable"],["calendar","Calendar"],["weekly","Weekly progress"],["focus","Focus timer"],["analytics","Analytics"],["gym","Gym tracker"],["dsa","DSA tracker"],["cs","CS Fundamentals"],["design","System Design"],["stack","Full Stack"],["revisions","Revision Center"],["resources","Resource Vault"],["backups","Backups"]];
+const nav = [["today","Today"],["timetable","Timetable"],["calendar","Calendar"],["weekly","Weekly progress"],["focus","Focus timer"],["analytics","Analytics"],["gym","Gym tracker"],["dsa","DSA tracker"],["cs","CS Fundamentals"],["design","System Design"],["stack","Full Stack"],["revisions","Revision Center"],["resources","Resource Vault"],["coach","AI Coach"],["backups","Backups"]];
 export const button = (text, action, opt = {}) => '<button type="button" class="btn '+(opt.class ?? '')+'" data-action="'+action+'" '+(opt.key ? 'data-key="'+e(opt.key)+'" ' : '')+(opt.disabled ? 'disabled ' : '')+'>'+(opt.icon ? icon(opt.icon,16) : '')+e(text)+'</button>';
 const tiny = (name, label, action, key) => '<button type="button" class="icon-button" aria-label="'+e(label)+'" title="'+e(label)+'" data-action="'+action+'"'+(key ? ' data-key="'+e(key)+'"' : '')+'>'+icon(name,16)+'</button>';
 const submit = caption => '<button class="btn primary" type="submit">'+e(caption)+'</button>';

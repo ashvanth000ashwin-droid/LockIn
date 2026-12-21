@@ -6,6 +6,7 @@ import { cloud, preview } from "./adapter.mjs";
 import { blockers, conflictSuggestions, emptyPlanner } from './planner.mjs';
 import { plannerModal, previewPlanner, weeklyConflicts } from './planner-views.mjs';
 import { learningView } from './learning-views.mjs';
+import { createCoach } from './coach.mjs';
 import { analyticsView,backupView } from './report-views.mjs';
 import { emptyReview,heatRange,reportRange,validateReview } from './reports.mjs';
 import { BACKUP_LIMIT,decodeBackup,encodeBackup } from './backup.mjs';
@@ -37,9 +38,10 @@ function readTheme() {
 }
 const currentDate = () => dateKey();
 const defaultDate = () => currentDate() < START ? START : currentDate();
+const coach = createCoach({render,preview:isPreview,isActive:()=>state.page==='coach'});
 const views = { today: todayView, timetable: scheduleView, calendar: calendarView, weekly: weeklyView, focus: focusView, gym: gymView,
   dsa: learningView, cs: learningView, design: learningView, stack: learningView, revisions: learningView, resources: learningView,
-  analytics:analyticsView,backups:backupView };
+  analytics:analyticsView,backups:backupView,coach:coach.view };
 const hashPage = () => Object.hasOwn(views, location.hash.slice(1)) ? location.hash.slice(1) : "today";
 const state = {
   preview: isPreview, page: hashPage(), today: currentDate(), date: defaultDate(),
@@ -95,6 +97,7 @@ async function init() {
   catch (error) { setNotice(error.message,true); }
   render();
   if (state.ready && state.page==='analytics') void refreshAnalytics();
+  if (state.ready && state.page==='coach') void coach.enter();
   updateTimer();
 }
 async function run(action, { modalError = false } = {}) {
@@ -124,6 +127,7 @@ function setPage(page) {
   history.replaceState(null,"","#"+page);
   render();
   if(page==='analytics') void refreshAnalytics();
+  if(page==='coach') void coach.enter();
 }
 async function loadAnalytics() {
   const config=state.analytics;
@@ -570,5 +574,6 @@ setInterval(()=>{
   if (state.today!==currentDate() && !busy && state.ready) void jump(state.date===state.today ? currentDate() : state.date);
   updateTimer();
 },500);
+coach.install();
 void init();
 

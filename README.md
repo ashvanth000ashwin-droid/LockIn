@@ -1,6 +1,6 @@
 # LockIn
 
-The application lives in [LockIn-Phase1](LockIn-Phase1) and contains Phases 1–4.
+The application lives in [LockIn-Phase1](LockIn-Phase1) and contains Phases 1–4 and AI Coach through AI-2.
 
 From PowerShell:
 

@@ -91,7 +91,7 @@ test('mobile and desktop reports and backups pass keyboard, overflow and accessi
 
 test('all workspace pages have bounded mobile layouts and pass automated accessibility rules',async({page})=>{
   await page.setViewportSize({width:360,height:850});
-  const pages=['today','timetable','calendar','weekly','focus','gym','dsa','cs','design','stack','revisions','resources','analytics','backups'];
+  const pages=['today','timetable','calendar','weekly','focus','gym','dsa','cs','design','stack','revisions','resources','analytics','coach','backups'];
   for(const route of pages) {
     await page.goto('/#'+route);
     await expect(page.getByRole('heading',{level:1})).toBeVisible();
