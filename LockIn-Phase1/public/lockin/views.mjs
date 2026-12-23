@@ -26,9 +26,19 @@ const paths = {
   cup:'<path d="M3 8h13v5a6 6 0 0 1-6 6H9a6 6 0 0 1-6-6Zm13 1h3a2 2 0 0 1 0 4h-3M5 3v2m4-2v2m4-2v2"/>',
   check:'<path d="m5 12 4 4L19 6"/>', edit:'<path d="m4 16-1 5 5-1L20 8l-4-4ZM14 6l4 4"/>',
   leave:'<path d="M10 17l5-5-5-5m5 5H3m12-8h5v16h-5"/>', menu:'<path d="M4 6h16M4 12h16M4 18h16"/>',
+  analytics:'<path d="M4 20V10m6 10V4m6 16v-7m4 7H2"/>',
+  dsa:'<circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="12" cy="18" r="2.5"/><path d="M7 8.3 10.8 16m6.2-7.7L13.2 16M8.5 6h7"/>',
+  cs:'<rect x="4" y="4" width="16" height="12" rx="2"/><path d="M8 20h8m-4-4v4M8 9l2 2-2 2m5 0h3"/>',
+  design:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><path d="M6.5 10v4a3 3 0 0 0 3 3H14M17.5 14v-4a3 3 0 0 0-3-3H10"/>',
+  stack:'<path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5m-18 4 9 5 9-5"/>',
+  revisions:'<path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v4h-4"/><path d="M12 8v4l3 2"/>',
+  resources:'<path d="M5 4h10l4 4v12H5Z"/><path d="M15 4v4h4M9 13h6m-6 3h4"/>',
+  coach:'<path d="M4 5h16v11H9l-5 4Z"/><path d="M9 10.5h.01M12 10.5h.01M15 10.5h.01"/>',
+  backups:'<path d="M12 4v11m-4-4 4 4 4-4M4 17v3h16v-3"/>',
 };
 export const icon = (name, size = 18) => '<svg aria-hidden="true" viewBox="0 0 24 24" width="'+size+'" height="'+size+'" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">'+(paths[name] ?? paths.today)+'</svg>';
-const subjectIcon = { dsa: "code", cs: "book", stack: "layers", design: "layers", gym: "gym", break: "cup" };
+const subjectIcon = { dsa: "dsa", cs: "cs", stack: "stack", design: "design", gym: "gym", break: "cup" };
+const navGroups = [["Plan",["today","timetable","calendar"]],["Track",["weekly","focus","analytics","gym"]],["Learn",["dsa","cs","design","stack","revisions","resources"]],["Assist",["coach","backups"]]];
 const nav = [["today","Today"],["timetable","Timetable"],["calendar","Calendar"],["weekly","Weekly progress"],["focus","Focus timer"],["analytics","Analytics"],["gym","Gym tracker"],["dsa","DSA tracker"],["cs","CS Fundamentals"],["design","System Design"],["stack","Full Stack"],["revisions","Revision Center"],["resources","Resource Vault"],["coach","AI Coach"],["backups","Backups"]];
 export const button = (text, action, opt = {}) => '<button type="button" class="btn '+(opt.class ?? '')+'" data-action="'+action+'" '+(opt.key ? 'data-key="'+e(opt.key)+'" ' : '')+(opt.disabled ? 'disabled ' : '')+'>'+(opt.icon ? icon(opt.icon,16) : '')+e(text)+'</button>';
 const tiny = (name, label, action, key) => '<button type="button" class="icon-button" aria-label="'+e(label)+'" title="'+e(label)+'" data-action="'+action+'"'+(key ? ' data-key="'+e(key)+'"' : '')+'>'+icon(name,16)+'</button>';
@@ -50,12 +60,14 @@ const message = (text, style = "") => '<div class="message '+style+'" role="stat
 
 export function shell(state, contents) {
   const title = nav.find(item => item[0] === state.page)?.[1] ?? "Today";
-  return '<a class="skip-link" href="#workspace" data-action="skip-main">Skip to content</a><div class="shell"><aside class="sidebar '+(state.menu ? "open" : "")+'" aria-label="Main navigation"><a href="#today" class="brand" data-action="nav" data-key="today"><img src="/lockin/icon.svg" height="36" width="36" alt=""><span><b>LockIn</b><small>Placement planner</small></span></a><nav>'+nav.map(([key, caption]) =>
-    '<button class="nav-button '+(key === state.page ? "active" : "")+'" '+(key === state.page ? 'aria-current="page" ' : '')+'data-action="nav" data-key="'+key+'">'+icon(key,18)+e(caption)+'</button>').join("")+
+  return '<a class="skip-link" href="#workspace" data-action="skip-main">Skip to content</a><div class="shell"><aside class="sidebar '+(state.menu ? "open" : "")+'" aria-label="Main navigation"><a href="#today" class="brand" data-action="nav" data-key="today"><img src="/lockin/icon.svg" height="36" width="36" alt=""><span><b>LockIn</b><small>Placement planner</small></span></a><nav>'+navGroups.map(([group, keys]) => '<div class="nav-group"><p class="nav-label">'+e(group)+'</p>'+keys.map(key => {
+    const caption = nav.find(item => item[0] === key)[1];
+    return '<button class="nav-button '+(key === state.page ? "active" : "")+'" '+(key === state.page ? 'aria-current="page" ' : '')+'data-action="nav" data-key="'+key+'">'+icon(key,18)+e(caption)+'</button>';
+  }).join("")+'</div>').join("")+
     '</nav><div class="sidebar-footer"><span class="connection"><i></i>'+ (state.preview ? "Browser-only preview" : "Supabase account")+'</span>'+
     button(state.theme === "light" ? "Dark theme" : "Light theme","theme",{icon:state.theme === "light" ? "moon" : "sun"})+
     (state.preview ? "" : button("Sign out","logout",{icon:"leave"}))+'</div></aside>'+
-    '<main id="workspace" tabindex="-1"><div class="topbar"><div>'+tiny("menu","Open navigation","menu")+'<span>Workspace</span><b>/</b><strong>'+e(title)+'</strong></div><span class="timezone">Asia/Kolkata · IST</span></div>'+
+    '<main id="workspace" tabindex="-1"><div class="topbar"><div>'+tiny("menu","Open navigation","menu")+'<span>LockIn</span><b>/</b><strong>'+e(title)+'</strong></div><span class="timezone">India Standard Time</span></div>'+
     '<div class="content">'+(state.notice ? message(state.notice, state.error ? "error" : "success") : "")+contents+'</div></main></div>';
 }
 export function authView(configured) {
@@ -108,17 +120,17 @@ export function todayView(state) {
   const pending = data.events.filter(row => row.date === date && !row.done);
   const first = data.logs.filter(row => row.date === date);
   return heading("Today", labelDate(date,{weekday:"long",day:"numeric",month:"long",year:"numeric"}), dayPicker(date))+
-    '<section class="today-banner"><div><div class="eyebrow"><i></i>'+(upcoming ? "FIRST ROUTINE · 23 DECEMBER" : "YOUR STUDY ROUTINE")+'</div><h2>'+(upcoming ? "Your routine starts Wednesday." : "Make time for what’s next.")+'</h2><p>'+(upcoming ? "Preview your evening timetable and make it fit before college reopens." : "Open a mission, log your time and mark it complete.")+'</p></div>'+
+    '<section class="today-banner"><div><div class="eyebrow"><i></i>'+(upcoming ? "First routine on 23 December" : "Tonight’s routine")+'</div><h2>'+(upcoming ? "Your routine starts Wednesday." : "Make time for what’s next.")+'</h2><p>'+(upcoming ? "Preview your evening timetable and make it fit before college reopens." : "Open a mission, log your time and mark it complete.")+'</p></div>'+
     button(upcoming ? "Edit timetable" : "Start focus", "nav",{class:"primary", icon:upcoming ? "edit" : "play", key:upcoming ? "timetable" : "focus"})+'</section>'+
     '<div class="stats">'+stat("Day completion",day.day.rest ? "Rest day" : percentage(day.done,day.applicable.length)+"%",day.done+" of "+day.applicable.length+" missions complete","check")+
     stat("Weekly study",formatTime(week.actual),formatTime(week.planned)+" planned this week","focus")+
     stat("Study streak",streak.current+" days","Best streak · "+streak.longest+" days","weekly")+'</div>'+
-    todayLearning(state)+'<div class="columns"><div class="main-column">'+panel("Daily timetable", "Time blocks and study missions", agendaRows(state,day),button("Timetable","nav",{key:"timetable",icon:"arrow"}))+schedulePanel(state)+
+    '<div class="columns"><div class="main-column">'+panel("Daily timetable", "Time blocks and study missions", agendaRows(state,day),button("Timetable","nav",{key:"timetable",icon:"arrow"}))+schedulePanel(state)+
     panel("Study log",null,first.length ? '<ul class="data-list">'+first.map(log => '<li><div><strong>'+e(SUBJECTS[log.subject])+' · '+e(formatTime(log.seconds))+'</strong><small>'+ e(log.source === "focus" ? "Focus session" : (log.note || "Manual entry"))+'</small></div>'+ (log.source === "manual" ? tiny("edit","Edit study log","log-edit",log.id) : tiny("close","Delete focus log","log-delete",log.id))+'</li>').join("")+'</ul>' : empty("No study time logged for this date."),button("Log minutes","log",{icon:"plus",disabled:!todayActive(state)}))+'</div><div class="side-column">'+
     panel("Weekly study by subject", "Actual time / planned time", subjectProgress(week), tiny("arrow","Open weekly progress","nav","weekly"))+
     panel("Commitments", null, eventList(pending), tiny("plus","Add commitment","event"))+
     panel("Daily notes",null, date < START ? empty("Notes open with your first study day.") : form("day",field("Reflection",textarea("notes",day.day.notes,"What did you learn?"))+
-      '<label class="check-label"><input class="check" type="checkbox" name="rest" '+(day.day.rest ? "checked " : "")+(date < today || day.study.some(row => row.locked) ? "disabled " : "")+'> Study rest day</label>',"Save notes"))+'</div></div>';
+      '<label class="check-label"><input class="check" type="checkbox" name="rest" '+(day.day.rest ? "checked " : "")+(date < today || day.study.some(row => row.locked) ? "disabled " : "")+'> Study rest day</label>',"Save notes"))+'</div></div>'+todayLearning(state);
 }
 function subjectProgress(week) {
   return '<div class="subject-progress">'+week.subjects.map(row =>

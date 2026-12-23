@@ -5,7 +5,7 @@ import { join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const publicRoot = fileURLToPath(new URL("../public/", import.meta.url));
-const types = { ".css": "text/css", ".mjs": "text/javascript", ".svg": "image/svg+xml" };
+const types = { ".css": "text/css", ".mjs": "text/javascript", ".svg": "image/svg+xml", ".woff2": "font/woff2" };
 const port = Number(process.env.PORT ?? 3000);
 const shell = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LockIn · Placement Planner</title><link rel="stylesheet" href="/lockin/app.css"><link rel="icon" href="/lockin/icon.svg"></head><body><div id="app" data-preview="true"><div class="boot">Loading LockIn…</div></div><script type="module" src="/lockin/app.mjs"></script></body></html>';
 createServer(async (request, response) => {
