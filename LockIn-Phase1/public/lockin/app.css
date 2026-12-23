@@ -450,3 +450,75 @@ dialog form>p{color:var(--soft);font-size:14px}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
 .learning-panel .empty{padding:2px 0}
 .section-heading+p,.section-heading+.message+p{margin:-8px 0 14px;color:var(--soft);font-size:14px;font-variant-numeric:tabular-nums}
+
+/* ---- Pass 2: live timeline, meters, focus ring, subject-tinted pages ---- */
+.today-banner{flex-direction:column;align-items:stretch;gap:22px;padding:24px 26px 20px}
+.today-banner-top{display:flex;align-items:center;justify-content:space-between;gap:18px}
+.today-banner h2{font-size:42px;line-height:.98}
+
+/* Tonight's timeline */
+.tonight{display:grid;gap:7px}
+.tonight-track{position:relative;height:14px;border-radius:7px;background:color-mix(in srgb,var(--text) 7%,transparent)}
+.tonight-track i{position:absolute;top:0;bottom:0;background:color-mix(in srgb,var(--subject) 38%,transparent);border-right:2px solid var(--hero)}
+.tonight-track i:first-child{border-radius:7px 0 0 7px}
+.tonight-track i:nth-last-child(1 of i){border-radius:0 7px 7px 0;border-right:0}
+.tonight-track i.done{background:var(--subject)}
+.tonight-track i.break{background:color-mix(in srgb,var(--text) 10%,transparent)}
+.tonight-now{position:absolute;top:-6px;bottom:-6px;width:3px;margin-left:-1.5px;border-radius:2px;background:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 25%,transparent),0 0 18px var(--accent)}
+.tonight-now::before{content:"";position:absolute;left:50%;top:-5px;width:9px;height:9px;border-radius:50%;background:var(--accent);transform:translateX(-50%)}
+.tonight-scale{display:flex;justify-content:space-between;font-size:12.5px;color:var(--muted);font-stretch:85%;font-variant-numeric:tabular-nums}
+.intro .tonight-track i{animation:grow .6s cubic-bezier(.2,.7,.2,1) both;transform-origin:left;animation-delay:calc(var(--i,0) * 60ms)}
+@keyframes grow{from{transform:scaleX(0)}}
+
+/* Agenda: subject rail and live block */
+.agenda-row::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:0 3px 3px 0;background:var(--subject);opacity:0}
+.agenda-row:is(.dsa,.cs,.stack,.design,.gym)::before{opacity:.75}
+.agenda-row.now{background:color-mix(in srgb,var(--accent) 7%,transparent)}
+.agenda-row.now::before{opacity:1;background:var(--accent);width:4px}
+.agenda-row.now .agenda-time strong{color:var(--accent-text)}
+.now-tag{display:inline-block;margin-right:7px;padding:0 7px;border-radius:999px;background:var(--accent);color:var(--accent-ink);font-size:11px;font-weight:700;line-height:18px;vertical-align:1px}
+
+/* Stat meters */
+.meter{display:flex;gap:3px;height:5px;margin:10px 0 8px;border-radius:3px;background:var(--hairline);overflow:hidden}
+.meter>i{display:block;height:100%;background:var(--accent);border-radius:3px}
+.meter.segs{background:none;gap:4px}
+.meter.segs>i{flex:1;background:var(--hairline)}
+.meter.segs>i.on{background:var(--green)}
+
+/* Focus ring */
+.focus-ring{position:relative;width:min(380px,82vw);aspect-ratio:1;display:grid;place-items:center;margin:16px 0 14px}
+.focus-ring svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.focus-ring circle{fill:none;stroke:var(--hairline);stroke-width:3.2}
+.focus-ring circle.fill{stroke:var(--accent);stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:calc(100 - var(--p,0) * 100);transition:stroke-dashoffset .5s linear;filter:drop-shadow(0 0 6px color-mix(in srgb,var(--accent) 45%,transparent))}
+.focus-display.resting .focus-ring circle.fill{stroke:var(--green);filter:drop-shadow(0 0 6px color-mix(in srgb,var(--green) 45%,transparent))}
+.focus-display.resting>span{color:var(--green)}
+.focus-ring strong{font-size:clamp(64px,21vw,118px);margin:0;position:relative}
+.focus-display.running .focus-ring::after{content:"";position:absolute;inset:14%;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--accent) 9%,transparent),transparent);pointer-events:none}
+.focus-display.resting.running .focus-ring::after{background:radial-gradient(closest-side,color-mix(in srgb,var(--green) 9%,transparent),transparent)}
+.focus-display{padding-top:30px}
+
+/* Subject colour per learning page and in the sidebar */
+.page-dsa,.nav-button[data-key=dsa]{--subject:var(--green)}
+.page-cs,.nav-button[data-key=cs]{--subject:var(--purple)}
+.page-design,.nav-button[data-key=design]{--subject:var(--amber)}
+.page-stack,.nav-button[data-key=stack]{--subject:var(--blue)}
+.nav-button:is([data-key=dsa],[data-key=cs],[data-key=design],[data-key=stack]) svg{color:var(--subject)}
+.nav-button.active:is([data-key=dsa],[data-key=cs],[data-key=design],[data-key=stack])::before{background:var(--subject)}
+:is(.page-dsa,.page-cs,.page-design,.page-stack,.today-learning .learning-card) progress::-webkit-progress-value{background:var(--subject)}
+:is(.page-dsa,.page-cs,.page-design,.page-stack,.today-learning .learning-card) progress::-moz-progress-bar{background:var(--subject)}
+:is(.page-dsa,.page-cs,.page-design,.page-stack) .check{accent-color:var(--subject)}
+:is(.page-dsa,.page-cs,.page-design,.page-stack) .section-heading h1{display:flex;align-items:center;gap:14px}
+:is(.page-dsa,.page-cs,.page-design,.page-stack) .section-heading h1::before{content:"";width:12px;height:12px;border-radius:50%;background:var(--subject);box-shadow:0 0 0 5px color-mix(in srgb,var(--subject) 20%,transparent);flex:none}
+:is(.page-dsa,.page-cs,.page-design,.page-stack) .learning-panel:first-of-type>.learning-count{font-size:34px;font-stretch:68%;font-weight:700;line-height:1;margin-bottom:12px}
+:is(.page-dsa,.page-cs,.page-design,.page-stack) .learning-card:has(.check:checked){background:color-mix(in srgb,var(--subject) 9%,var(--raised))}
+:is(.page-dsa,.page-cs,.page-design,.page-stack) .learning-card:has(.check:checked) h3{color:var(--soft)}
+.today-learning .learning-card h3 a::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--subject);margin-right:4px}
+
+@media(max-width:620px){
+  .today-banner{padding:18px 18px 16px;gap:16px}
+  .today-banner-top{flex-direction:column;align-items:flex-start;gap:14px}
+  .today-banner h2{font-size:34px}
+  .meter{margin:8px 0 6px}
+}
+.focus-ring circle.fill{opacity:clamp(0,calc(var(--p,0) * 1000),1)}
+.learning-panel progress+p,.learning-panel progress+.pattern-progress{margin-top:14px}

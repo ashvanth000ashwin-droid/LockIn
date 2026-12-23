@@ -66,7 +66,7 @@ export function todayLearning(state) {
   const due = dueRevisions(state.data.learning, state.date);
   return panel('Learning and revisions', warning(state) + `<p class="muted">${due.length} revisions due by ${e(state.date)}. Suggestions share the existing subject blocks; use the study log or focus timer to record actual time.</p><div class="learning-grid">${revisionBudget(state.data, state.date).map(row => {
     const p = learningProgress(state.data.learning, row.subject);
-    return `<div class="learning-card"><h3><a href="#${row.subject}" data-action="nav" data-key="${row.subject}" aria-label="Open ${e(SUBJECTS[row.subject])}">${e(SUBJECTS[row.subject])} ↗</a></h3>${progress(p)}<p>${row.used} / ${Math.floor(row.capacity)} available min suggested for revision</p>${row.suggested.map(item => `<p>${e(item.title)} · ${item.minutes} min</p>`).join('')}${row.deferred ? `<p class="warn">${row.deferred} due revisions do not fit this subject block.</p>` : ''}</div>`;
+    return `<div class="learning-card ${e(row.subject)}"><h3><a href="#${row.subject}" data-action="nav" data-key="${row.subject}" aria-label="Open ${e(SUBJECTS[row.subject])}">${e(SUBJECTS[row.subject])} ↗</a></h3>${progress(p)}<p>${row.used} / ${Math.floor(row.capacity)} available min suggested for revision</p>${row.suggested.map(item => `<p>${e(item.title)} · ${item.minutes} min</p>`).join('')}${row.deferred ? `<p class="warn">${row.deferred} due revisions do not fit this subject block.</p>` : ''}</div>`;
   }).join('')}</div><div class="learning-actions">${button('Open Revision Center', 'nav', { key: 'revisions' })}</div>`, 'today-learning');
 }
 export function learningModal(type, state, meta) {

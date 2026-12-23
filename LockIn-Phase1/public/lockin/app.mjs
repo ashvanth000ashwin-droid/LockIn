@@ -14,7 +14,7 @@ import { weekOf } from './domain.mjs';
 import { catalogItems, emptyLearning, validateLearningItem, validateResource } from './learning.mjs';
 import {
   authView, calendarView, e, focusView, gymView, icon, modalMarkup, scheduleDraft,
-  scheduleView, shell, timerText, todayView, weeklyView,
+  nowMinute, scheduleView, shell, timerProgress, timerText, todayView, weeklyView,
 } from "./views.mjs";
 
 const root = document.getElementById("app");
@@ -229,6 +229,13 @@ function updateTimer() {
   if (timer.id && timer.started && timerSeconds(timer) === 0) void finishTimer(timer.phase === "work");
   const display = document.getElementById("timer-display");
   if (display) display.textContent = timerText(timer);
+  const ring = document.querySelector("[data-timer-ring]");
+  if (ring) ring.style.setProperty("--p", timerProgress(timer).toFixed(4));
+  const marker = document.querySelector("[data-now-marker]");
+  if (marker) {
+    const from = Number(marker.dataset.from), to = Number(marker.dataset.to), minute = nowMinute();
+    marker.style.left = (100 * Math.max(0, Math.min(1, (minute - from) / (to - from)))).toFixed(3) + "%";
+  }
 }
 function copyWeeklyValue(element) {
   const row = state.draft?.blocks.find(item => item.day === state.draft.day && item.key === element.closest("[data-row]")?.dataset.row);
