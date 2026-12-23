@@ -68,7 +68,7 @@ export function shell(state, contents) {
     button(state.theme === "light" ? "Dark theme" : "Light theme","theme",{icon:state.theme === "light" ? "moon" : "sun"})+
     (state.preview ? "" : button("Sign out","logout",{icon:"leave"}))+'</div></aside>'+
     '<main id="workspace" tabindex="-1"><div class="topbar"><div>'+tiny("menu","Open navigation","menu")+'<span>LockIn</span><b>/</b><strong>'+e(title)+'</strong></div><span class="timezone">India Standard Time</span></div>'+
-    '<div class="content">'+(state.notice ? message(state.notice, state.error ? "error" : "success") : "")+contents+'</div></main></div>';
+    '<div class="content page-'+e(state.page)+'">'+(state.notice ? message(state.notice, state.error ? "error" : "success") : "")+contents+'</div></main></div>';
 }
 export function authView(configured) {
   const failed = new URL(location.href).searchParams.has("auth");
@@ -85,6 +85,38 @@ function weekPicker(date) {
   return '<div class="date-rail">'+tiny("prev","Previous week","day-offset","-7")+'<span>'+e(normalDate(weekDates(date)[0]))+' – '+e(normalDate(weekDates(date)[6]))+'</span>'+tiny("next","Next week","day-offset","7")+'</div>';
 }
 const todayActive = state => state.date >= START && state.date <= state.today;
+const minuteFormat = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+export const nowMinute = (at = Date.now()) => { const [h, m] = minuteFormat.format(at).split(":").map(Number); return h * 60 + m; };
+const liveRow = (rows, minute) => rows.find(row => row.start <= minute && minute < row.start + row.minutes);
+const span = rows => rows.length ? [Math.min(...rows.map(row => row.start)), Math.max(...rows.map(row => row.start + row.minutes))] : [0, 0];
+export const nowPosition = (rows, minute) => { const [from, to] = span(rows); return to > from ? Math.max(0, Math.min(100, 100 * (minute - from) / (to - from))) : 0; };
+const rowDone = (state, row) => row.subject === "gym" ? !!state.data.gym[state.date]?.done : !!row.done;
+let introPending = true;
+function timeline(state, day) {
+  if (!day.rows.length) return "";
+  const [from, to] = span(day.rows);
+  const live = state.date === state.today;
+  const minute = nowMinute();
+  const pct = value => (100 * (value - from) / (to - from)).toFixed(3) + "%";
+  const intro = introPending; introPending = false;
+  return '<div class="tonight'+(intro ? " intro" : "")+'" aria-hidden="true"><div class="tonight-track">'+day.rows.map((row, index) =>
+    '<i class="'+e(row.subject)+(rowDone(state,row) ? " done" : "")+'" style="--i:'+index+';left:'+pct(row.start)+';width:'+pct(from + row.minutes)+'" title="'+e(row.title)+'"></i>').join("")+
+    (live && minute >= from && minute <= to ? '<b class="tonight-now" data-now-marker data-from="'+from+'" data-to="'+to+'" style="left:'+nowPosition(day.rows,minute).toFixed(3)+'%"></b>' : "")+
+    '</div><div class="tonight-scale"><span>'+e(clock(from))+'</span><span>'+e(clock(to))+'</span></div></div>';
+}
+function hero(state, day, upcoming) {
+  if (upcoming) return ["First routine on 23 December", "Your routine starts Wednesday.", "Preview your evening timetable and make it fit before college reopens."];
+  const minute = nowMinute();
+  if (state.date === state.today) {
+    const current = liveRow(day.rows, minute);
+    if (current) return ["Now until "+clock(current.start + current.minutes), current.title, current.subject === "break" ? "Take the break. The next block is lined up." : formatTime((current.start + current.minutes - minute) * 60)+" left in this block."];
+    const next = day.rows.filter(row => row.start > minute).sort((a,b) => a.start - b.start)[0];
+    if (next) return ["Next at "+clock(next.start), next.title, "Starts in "+formatTime((next.start - minute) * 60)+". Runs for "+formatTime(next.minutes * 60)+"."];
+    return ["Tonight’s routine", "That’s the routine for today.", day.done+" of "+day.applicable.length+" missions complete. Add a note before you sleep."];
+  }
+  const study = day.rows.filter(row => STUDY.includes(row.subject)).reduce((sum,row) => sum + row.minutes, 0);
+  return [labelDate(state.date,{weekday:"long",day:"numeric",month:"short"}), day.rows.length+" blocks on this day", formatTime(study * 60)+" of study planned."];
+}
 function agendaRows(state, day) {
   if (!day.rows.length) return empty("Your routine starts on Wednesday, 23 December.");
   const events = blockers(state.data,state.date);
@@ -96,15 +128,20 @@ function agendaRows(state, day) {
     const actions = study && todayActive(state) && !off ?
       tiny("play","Focus on "+row.title,"focus-block",row.key)+tiny("plus","Log time for "+row.title,"log-block",row.key) :
       row.subject === "gym" ? tiny("gym","Open gym tracker","nav","gym") : "";
-    return '<div class="agenda-row '+(done ? "completed" : "")+'"><div class="agenda-time"><strong>'+e(clock(row.start))+'</strong><small>'+e(clock(row.start+row.minutes))+'</small></div>'+badge(row.subject)+
-      '<div class="agenda-name"><strong>'+e(row.title)+'</strong><small>'+ (off ? "Rest day" : row.subject === "break" ? "Break" : row.subject === "gym" ? "Training" : "Study mission")+
+    const now = state.date === state.today && row === liveRow(day.rows, nowMinute());
+    return '<div class="agenda-row '+e(row.subject)+(done ? " completed" : "")+(now ? " now" : "")+'"><div class="agenda-time"><strong>'+e(clock(row.start))+'</strong><small>'+e(clock(row.start+row.minutes))+'</small></div>'+badge(row.subject)+
+      '<div class="agenda-name"><strong>'+e(row.title)+'</strong><small>'+(now ? '<b class="now-tag">Now</b>' : "")+(off ? "Rest day" : row.subject === "break" ? "Break" : row.subject === "gym" ? "Training" : "Study mission")+
       (clash ? ' · <span class="warn">Overlaps '+e(clash.title)+'</span>' : "")+'</small></div><span class="agenda-duration">'+e(formatTime(row.minutes * 60))+'</span>'+
       '<div class="row-actions">'+actions+(state.date >= state.today && !row.locked ? tiny("edit","Change "+row.title+" for this day","override",row.key) : "")+
       (study && todayActive(state) && !off ? '<input class="check" type="checkbox" data-control="mission" data-key="'+e(row.key)+'" aria-label="Complete '+e(row.title)+'"'+(done ? " checked" : "")+'>' : "")+'</div></div>';
   }).join("")+'</div>';
 }
-function stat(caption, value, foot, glyph) {
-  return '<section class="stat"><div><span>'+e(caption)+'</span>'+icon(glyph,17)+'</div><strong>'+e(value)+'</strong><small>'+e(foot)+'</small></section>';
+function stat(caption, value, foot, glyph, meter = "") {
+  return '<section class="stat"><div><span>'+e(caption)+'</span>'+icon(glyph,17)+'</div><strong>'+e(value)+'</strong>'+meter+'<small>'+e(foot)+'</small></section>';
+}
+const meter = ratio => '<span class="meter" aria-hidden="true"><i style="width:'+Math.round(100 * Math.min(1, Math.max(0, ratio || 0)))+'%"></i></span>';
+function segments(state, rows) {
+  return rows.length ? '<span class="meter segs" aria-hidden="true">'+rows.map(row => '<i class="'+(rowDone(state,row) ? "on" : "")+'"></i>').join("")+'</span>' : meter(0);
 }
 function eventList(events, editable = true) {
   if (!events.length) return empty("No commitments here.");
@@ -120,11 +157,11 @@ export function todayView(state) {
   const pending = data.events.filter(row => row.date === date && !row.done);
   const first = data.logs.filter(row => row.date === date);
   return heading("Today", labelDate(date,{weekday:"long",day:"numeric",month:"long",year:"numeric"}), dayPicker(date))+
-    '<section class="today-banner"><div><div class="eyebrow"><i></i>'+(upcoming ? "First routine on 23 December" : "Tonight’s routine")+'</div><h2>'+(upcoming ? "Your routine starts Wednesday." : "Make time for what’s next.")+'</h2><p>'+(upcoming ? "Preview your evening timetable and make it fit before college reopens." : "Open a mission, log your time and mark it complete.")+'</p></div>'+
-    button(upcoming ? "Edit timetable" : "Start focus", "nav",{class:"primary", icon:upcoming ? "edit" : "play", key:upcoming ? "timetable" : "focus"})+'</section>'+
-    '<div class="stats">'+stat("Day completion",day.day.rest ? "Rest day" : percentage(day.done,day.applicable.length)+"%",day.done+" of "+day.applicable.length+" missions complete","check")+
-    stat("Weekly study",formatTime(week.actual),formatTime(week.planned)+" planned this week","focus")+
-    stat("Study streak",streak.current+" days","Best streak · "+streak.longest+" days","weekly")+'</div>'+
+    (([kicker, title, line]) => '<section class="today-banner"><div class="today-banner-top"><div><div class="eyebrow"><i></i>'+e(kicker)+'</div><h2>'+e(title)+'</h2><p>'+e(line)+'</p></div>'+
+    button(upcoming ? "Edit timetable" : "Start focus", "nav",{class:"primary", icon:upcoming ? "edit" : "play", key:upcoming ? "timetable" : "focus"})+'</div>'+timeline(state,day)+'</section>')(hero(state,day,upcoming))+
+    '<div class="stats">'+stat("Day completion",day.day.rest ? "Rest day" : percentage(day.done,day.applicable.length)+"%",day.done+" of "+day.applicable.length+" missions complete","check",day.day.rest ? meter(0) : segments(state,day.applicable))+
+    stat("Weekly study",formatTime(week.actual),formatTime(week.planned)+" planned this week","focus",meter(week.actual / (week.planned || 1)))+
+    stat("Study streak",streak.current+" days","Best streak · "+streak.longest+" days","weekly",meter(streak.current / (streak.longest || 1)))+'</div>'+
     '<div class="columns"><div class="main-column">'+panel("Daily timetable", "Time blocks and study missions", agendaRows(state,day),button("Timetable","nav",{key:"timetable",icon:"arrow"}))+schedulePanel(state)+
     panel("Study log",null,first.length ? '<ul class="data-list">'+first.map(log => '<li><div><strong>'+e(SUBJECTS[log.subject])+' · '+e(formatTime(log.seconds))+'</strong><small>'+ e(log.source === "focus" ? "Focus session" : (log.note || "Manual entry"))+'</small></div>'+ (log.source === "manual" ? tiny("edit","Edit study log","log-edit",log.id) : tiny("close","Delete focus log","log-delete",log.id))+'</li>').join("")+'</ul>' : empty("No study time logged for this date."),button("Log minutes","log",{icon:"plus",disabled:!todayActive(state)}))+'</div><div class="side-column">'+
     panel("Weekly study by subject", "Actual time / planned time", subjectProgress(week), tiny("arrow","Open weekly progress","nav","weekly"))+
@@ -195,6 +232,11 @@ export const timerText = (timer) => {
   const seconds = timerSeconds(timer);
   return String(Math.floor(seconds/60)).padStart(2,"0")+":"+String(seconds%60).padStart(2,"0");
 };
+export function timerProgress(timer) {
+  if (!timer.id) return 0;
+  const total = 60 * (timer.phase === "break" ? (timer.long ? timer.longBreak ?? 15 : timer.breakMinutes) : timer.minutes);
+  return total ? Math.max(0, Math.min(1, 1 - timerSeconds(timer) / total)) : 0;
+}
 export function focusView(state) {
   const { timer } = state;
   const available = state.today >= START;
@@ -209,7 +251,7 @@ export function focusView(state) {
       (timer.started ? button("Pause","timer-pause",{class:"primary"}) : button("Resume","timer-resume",{class:"primary"}))+
       button(timer.phase === "break" ? "Skip break" : "Stop","timer-stop"))+'</div>';
   return heading("Focus timer","Log each focus segment to a subject.")+
-    '<section class="panel focus-panel"><div class="focus-display"><span>'+e(timer.pending ? "Session waiting to sync" : timer.phase === "break" ? (timer.long ? "Long break" : "Break") : timer.key ? SUBJECTS[timer.subject] + " mission" : "Focus session")+'</span><strong id="timer-display">'+e(timerText(timer))+'</strong><small>'+e(timer.phase === "break" ? "Break minutes are excluded from study totals." : "Focus minutes are logged when a segment finishes.")+'</small></div>'+controls+'</section>'+
+    '<section class="panel focus-panel"><div class="focus-display'+(timer.phase === "break" ? " resting" : "")+(timer.started ? " running" : "")+'"><span>'+e(timer.pending ? "Session waiting to sync" : timer.phase === "break" ? (timer.long ? "Long break" : "Break") : timer.key ? SUBJECTS[timer.subject] + " mission" : "Focus session")+'</span><div class="focus-ring" data-timer-ring style="--p:'+timerProgress(timer).toFixed(4)+'"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" pathLength="100"/><circle class="fill" cx="50" cy="50" r="46" pathLength="100"/></svg><strong id="timer-display">'+e(timerText(timer))+'</strong></div><small>'+e(timer.phase === "break" ? "Break minutes are excluded from study totals." : "Focus minutes are logged when a segment finishes.")+'</small></div>'+controls+'</section>'+
     panel("Focus history","Sessions in the selected week",state.data.logs.filter(row=>row.source==='focus').map(row=>
       '<div class="learning-card"><p>'+e(row.date)+' · '+e(SUBJECTS[row.subject])+' · '+e(formatTime(row.seconds))+' · '+e(row.note)+'</p>'+
       button('Edit focus entry','focus-edit',{key:row.date+'/'+row.id,disabled:state.plannerError})+' '+
