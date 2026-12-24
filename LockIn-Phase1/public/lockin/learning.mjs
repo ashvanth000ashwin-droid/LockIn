@@ -28,12 +28,14 @@ export const CATALOG = Object.entries(tracks).flatMap(([subject, groups]) => Obj
   subject, group_name, title, topic_key: `${subject}-${gi}-${ti}`, kind: group_name === 'Project milestones' ? 'milestone' : 'topic',
 }))));
 export const emptyLearning = () => ({ items: [], resources: [] });
+// Groups offered when logging your own topic in a non-DSA track.
+export const topicGroups = subject => [...Object.keys(tracks[subject] ?? {}), 'Other'];
 export function catalogItems(data, subject) {
   const items = data?.items ?? [];
   return CATALOG.filter(row => row.subject === subject).map(row => ({
     ...row, status: 'not-started', confidence: 0, notes: '', minutes: 15, revision: 0, review_stage: 0, next_review: null,
     ...items.find(item => item.subject === subject && item.topic_key === row.topic_key),
-  }));
+  })).concat(items.filter(item => item.subject === subject && item.kind === 'custom'));
 }
 export function learningProgress(data, subject) {
   const rows = subject === 'dsa' ? (data?.items ?? []).filter(row => row.subject === subject) : catalogItems(data, subject);
@@ -49,11 +51,12 @@ export function reviewStep(item, today, again = false) {
   return { review_stage: stage, next_review: stage === 5 ? null : addDays(today, INTERVALS[stage]), last_review: today };
 }
 export function validateLearningItem(item) {
-  if (!STUDY.includes(item.subject) || !['problem', 'topic', 'milestone'].includes(item.kind)) throw Error('Invalid learning subject or type.');
+  if (!STUDY.includes(item.subject) || !['problem', 'topic', 'milestone', 'custom'].includes(item.kind)) throw Error('Invalid learning subject or type.');
   if ((item.subject === 'dsa') !== (item.kind === 'problem')) throw Error('DSA entries must be problems.');
   if (!item.title?.trim() || item.title.length > 160 || !item.group_name?.trim() || item.group_name.length > 80) throw Error('Enter a title and group within the length limits.');
   if (item.subject === 'dsa' && (!PATTERNS.includes(item.group_name) || !['Easy', 'Medium', 'Hard'].includes(item.difficulty))) throw Error('Choose a problem pattern and difficulty.');
-  if (item.subject !== 'dsa' && !CATALOG.some(row => row.topic_key === item.topic_key && row.subject === item.subject && row.kind === item.kind && row.title === item.title && row.group_name === item.group_name)) throw Error('Choose a roadmap topic.');
+  if (item.kind === 'custom' && item.topic_key) throw Error('Invalid learning subject or type.');
+  if (item.subject !== 'dsa' && item.kind !== 'custom' && !CATALOG.some(row => row.topic_key === item.topic_key && row.subject === item.subject && row.kind === item.kind && row.title === item.title && row.group_name === item.group_name)) throw Error('Choose a roadmap topic.');
   if (!STATUSES.includes(item.status) || !Number.isInteger(item.confidence) || item.confidence < 0 || item.confidence > 5 || !Number.isInteger(item.minutes) || item.minutes < 5 || item.minutes > 120 || (item.notes ?? '').length > 4000) throw Error('Check status, confidence (0–5), revision minutes (5–120) and notes.');
   if (item.url && !validResourceUrl(item.url)) throw Error('Use a complete HTTP or HTTPS URL.');
   if (item.next_review && (!/^\d{4}-\d{2}-\d{2}$/.test(item.next_review) || item.next_review < '2000-01-01' || item.next_review > '2100-12-31' || new Date(item.next_review + 'T12:00:00Z').toISOString().slice(0,10) !== item.next_review)) throw Error('Choose a valid revision date.');

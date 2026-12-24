@@ -13,6 +13,8 @@ Apply each new migration once, in order, to LockIn-test using its SQL Editor or 
 3. [202612210003_phase_three.sql](supabase/migrations/202612210003_phase_three.sql) adds recovery and exam plans, catch-up sessions, blocking event metadata and focus receipts.
 4. [202612210004_phase_three_focus_edit.sql](supabase/migrations/202612210004_phase_three_focus_edit.sql) corrects focus history edits.
 5. [202612210005_phase_four.sql](supabase/migrations/202612210005_phase_four.sql) adds weekly review storage, dated reporting and account backup/restore.
+6. [202612210006_ai_coach.sql](supabase/migrations/202612210006_ai_coach.sql) adds AI Coach chats and quotas (see AI Coach below).
+7. [202612240001_custom_topics.sql](supabase/migrations/202612240001_custom_topics.sql) lets CS Fundamentals, System Design and Full Stack save topics you log yourself. Apply it before deploying the app version with **Log topic**; until then, saving a logged topic fails with “Choose a roadmap topic.”
 
 The migrations preserve Phase 1 tables and user data. Apply them through the signed-in project dashboard or your database migration workflow.
 
@@ -49,7 +51,7 @@ The callback also accepts a PKCE code. Use one consistent hostname. For deployme
 - **Today:** timetable, study missions, study logs, streaks, notes, rest days and commitments, plus learning progress and revision suggestions. Suggestions share existing subject time after logged minutes; deferred work is flagged. Completing learning or reviewing never logs time automatically.
 - **Timetable, Calendar, Weekly progress, Focus timer and Gym tracker:** Phase 1 workflows remain available, including dated timetable versions and overrides, retained started missions, manual logs, timer recovery and exercise tracking.
 - **DSA tracker:** log problems by pattern, difficulty and status. Add an approach, optional URL, confidence and revision date. Pattern summaries count completed problems from your own log. Edit or delete individual problems.
-- **CS Fundamentals:** checklist groups for OS, DBMS, Computer Networks and OOP. Mark completion or edit a topic's notes, confidence and revision estimate.
+- **CS Fundamentals:** checklist groups for OS, DBMS, Computer Networks and OOP. Mark completion or edit a topic's notes, confidence and revision estimate. Use **Log topic** on CS Fundamentals, System Design or Full Stack to add something you studied that is not on the roadmap: choose its group (or Other), and it joins that group, the progress count and the revision cycle.
 - **System Design:** LLD, HLD, design patterns and case studies, using the same progress and confidence controls.
 - **Full Stack:** web foundations, frontend, backend, delivery and five project milestones.
 - **Revision Center:** first completion schedules a review after 1 day unless a date is supplied. Recalled then schedules 3, 7, 14 and 30 days from the actual review. The fifth successful review completes the cycle. Again restarts at 1 day. Due/overdue/upcoming views use the current Kolkata date. Manually changing the next date restarts the cycle. Resetting a topic removes its progress and revisions.

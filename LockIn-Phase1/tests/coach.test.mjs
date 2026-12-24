@@ -36,15 +36,16 @@ test('additive AI migration preserves base data and guards context, chat ownersh
   try{
     await db.exec("create role anon; create role authenticated; create schema auth; create table auth.users(id uuid primary key,email text); create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$; grant usage on schema auth to anon,authenticated;");
     const migrations=new URL('../supabase/migrations/',import.meta.url);
-    const files=(await readdir(migrations)).filter(name=>name.endsWith('.sql')).sort();
-    for(const file of files.slice(0,-1)) await db.exec(await readFile(new URL(file,migrations),'utf8'));
+    const aiMigration='202612210006_ai_coach.sql';
+    const files=(await readdir(migrations)).filter(name=>name.endsWith('.sql')&&name<aiMigration).sort();
+    for(const file of files) await db.exec(await readFile(new URL(file,migrations),'utf8'));
     await db.query('insert into auth.users values($1,$2),($3,$4)',[a,'first-private@example.test',b,'second-private@example.test']);
     await as(a);
     const backup=()=>query("select public.lockin_backup_action('export','{}') as data");
     const rpcCore=(action,payload)=>query('select public.lockin_action($1,$2::jsonb) as data',[action,JSON.stringify(payload)]);
     const before=await backup();
     await db.exec('reset role');
-    await db.exec(await readFile(new URL(files.at(-1),migrations),'utf8'));
+    await db.exec(await readFile(new URL(aiMigration,migrations),'utf8'));
     assert.equal(await query("select relrowsecurity as data from pg_class where oid='lockin_private.ai_usage'::regclass"),true);
     await as(a);
     await assert.rejects(()=>db.query('select * from lockin_private.ai_usage'),{code:'42501'});

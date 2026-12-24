@@ -14,7 +14,7 @@
     "build": "next build",
     "start": "next start",
     "preview": "node scripts/preview.mjs",
-    "test": "node --test tests/domain.test.mjs tests/learning.test.mjs tests/migrations.test.mjs tests/planner.test.mjs tests/reports.test.mjs tests/coach.test.mjs",
+    "test": "node --test tests/domain.test.mjs tests/learning.test.mjs tests/migrations.test.mjs tests/planner.test.mjs tests/reports.test.mjs tests/coach.test.mjs tests/custom-topics.test.mjs",
     "test:db": "supabase test db",
     "pretest:browser": "npm run build:coach-markdown",
     "test:browser": "playwright test",
