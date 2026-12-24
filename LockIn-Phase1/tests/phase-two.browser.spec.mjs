@@ -262,3 +262,15 @@ test('CS Fundamentals, System Design and Full Stack log your own topics alongsid
   await expect(page.getByText('0 / 21 completed', { exact: true })).toBeVisible();
   expect(errors).toEqual([]);
 });
+test('a failed save scrolls the dialog so its error is visible', async ({ page }) => {
+  await page.setViewportSize({ width: 900, height: 620 });
+  await page.goto('/');
+  await nav(page, 'System Design');
+  await page.getByRole('button', { name: 'Log topic', exact: true }).click();
+  await page.getByLabel('Topic title').evaluate(input => { input.removeAttribute('required'); input.value = '   '; });
+  await page.getByRole('button', { name: 'Save learning progress' }).scrollIntoViewIfNeeded();
+  await page.getByRole('button', { name: 'Save learning progress' }).click();
+  const error = page.getByRole('dialog').getByRole('alert');
+  await expect(error).toHaveText(/Enter a title/);
+  await expect(error).toBeInViewport();
+});
