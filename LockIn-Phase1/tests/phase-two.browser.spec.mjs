@@ -233,3 +233,32 @@ test('Phase 3 focus restores on reload, takes a long break and supports partial 
   await page.getByRole('button',{name:'Save focus entry'}).click();
   await expect(page.getByText('Focus entry updated.')).toBeVisible();
 });
+test('CS Fundamentals, System Design and Full Stack log your own topics alongside the roadmap', async ({ page }) => {
+  const errors = []; page.on('pageerror', error => errors.push(error.message));
+  page.on('dialog', dialog => dialog.accept());
+  await page.goto('/');
+  for (const [track, group, title, total] of [['CS Fundamentals', 'DBMS', 'B-tree page splits', 25], ['System Design', 'HLD', 'Rate limiter <token bucket>', 19], ['Full Stack', 'Other', 'Docker basics', 22]]) {
+    await nav(page, track);
+    await page.getByRole('button', { name: 'Log topic', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Log a topic' })).toBeVisible();
+    await page.getByLabel('Topic title').fill(title);
+    await page.getByLabel('Group', { exact: true }).selectOption(group);
+    await page.getByLabel('What you covered').fill('Studied ' + title);
+    await page.getByRole('button', { name: 'Save learning progress' }).click();
+    await expect(page.getByRole('heading', { name: title, exact: true })).toBeVisible();
+    await expect(page.getByText('1 / ' + total + ' completed', { exact: true })).toBeVisible();
+    await expect(page.getByText(/Your topic/).first()).toBeVisible();
+  }
+  await nav(page, 'Revision Center');
+  await expect(page.getByRole('heading', { name: 'Docker basics', exact: true })).toBeVisible();
+  await nav(page, 'Full Stack');
+  await page.getByRole('button', { name: 'Edit Docker basics', exact: true }).click();
+  await page.getByLabel('Topic title').fill('Docker and containers');
+  await page.getByRole('button', { name: 'Save learning progress' }).click();
+  await expect(page.getByRole('heading', { name: 'Docker and containers', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Edit Docker and containers', exact: true }).click();
+  await page.getByRole('button', { name: 'Delete topic', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Docker and containers', exact: true })).toHaveCount(0);
+  await expect(page.getByText('0 / 21 completed', { exact: true })).toBeVisible();
+  expect(errors).toEqual([]);
+});

@@ -11,7 +11,7 @@ import { analyticsView,backupView } from './report-views.mjs';
 import { emptyReview,heatRange,reportRange,validateReview } from './reports.mjs';
 import { BACKUP_LIMIT,decodeBackup,encodeBackup } from './backup.mjs';
 import { weekOf } from './domain.mjs';
-import { catalogItems, emptyLearning, validateLearningItem, validateResource } from './learning.mjs';
+import { catalogItems, emptyLearning, topicGroups, validateLearningItem, validateResource } from './learning.mjs';
 import {
   authView, calendarView, e, focusView, gymView, icon, modalMarkup, scheduleDraft,
   nowMinute, scheduleView, shell, timerProgress, timerText, todayView, weeklyView,
@@ -296,6 +296,7 @@ document.addEventListener("click", event => {
   }
   if (action === 'learning-retry') void run(async () => { await load(); if (state.learningError) throw Error(state.learningError); });
   if (action === 'learning-new') openModal('learning-item', { item: { subject: 'dsa', kind: 'problem', title: '', group_name: 'Arrays & hashing', difficulty: 'Easy', status: 'not-started', confidence: 0, minutes: 15, notes: '', url: '', next_review: null, revision: 0 } });
+  if (action === 'topic-new') openModal('learning-item', { item: { subject: key, kind: 'custom', topic_key: null, title: '', group_name: topicGroups(key)[0], difficulty: null, status: 'completed', confidence: 0, minutes: 15, notes: '', url: '', next_review: null, revision: 0 } });
   if (action === 'learning-edit') openModal('learning-item', { item: findLearning(key) });
   if (action === 'resource-new') openModal('learning-resource');
   if (action === 'resource-edit') openModal('learning-resource', { resource: data.learning.resources.find(row => row.id === key) });
@@ -303,7 +304,7 @@ document.addEventListener("click", event => {
     const row = findLearning(key);
     if (row) void save('learning_review', { id: row.id, expected: row.revision, again: action === 'learning-again' }, 'Revision recorded. Record actual study time with your existing log or timer.');
   }
-  if (action === 'learning-delete' && confirm('Delete this problem or reset this topic and its revision progress?')) {
+  if (action === 'learning-delete' && confirm('Delete this entry, or reset this roadmap topic, along with its revision progress?')) {
     const row = findLearning(key);
     void save('learning_delete_item', { id: row.id, expected: row.revision }, 'Learning progress removed.', { close: true });
   }
@@ -484,6 +485,7 @@ document.addEventListener("submit",event=>{
     const row = meta.item;
     const args = { ...learningPayload(row), status: value('status'), confidence: Number(value('confidence')), notes: value('notes'), next_review: value('next_review') || null, minutes: Number(value('minutes')) };
     if (row.kind === 'problem') Object.assign(args, { title: value('title'), group_name: value('group_name'), difficulty: value('difficulty'), url: value('url') });
+    if (row.kind === 'custom') Object.assign(args, { title: value('title'), group_name: value('group_name'), url: value('url') });
     validateLearningItem(args);
     await invoke('learning_item', args); closeModal(); await load(); setNotice('Learning progress saved.');
   }, { modalError: true });
