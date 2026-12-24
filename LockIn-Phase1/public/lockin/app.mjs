@@ -105,7 +105,7 @@ async function run(action, { modalError = false } = {}) {
   busy = true;
   try { setNotice(); await action(); render(); }
   catch (error) {
-    if (modalError && dialog) dialog.querySelector(".dialog-error").textContent = error.message;
+    if (modalError && dialog) dialogError(error.message);
     else { setNotice(error.message,true); render(); }
   } finally { busy = false; }
 }
@@ -162,6 +162,13 @@ function openModal(kind, meta = {}) {
   dialog.addEventListener("close",closeModal,{ once:true });
   document.body.append(dialog);
   dialog.showModal();
+}
+// Errors sit at the top of the dialog; scroll there so a long form never hides them.
+function dialogError(text) {
+  const target = dialog?.querySelector(".dialog-error");
+  if (!target) return;
+  target.textContent = text;
+  dialog.scrollTo({ top: 0 });
 }
 function closeModal() { dialog?.remove(); dialog = null; modal = null; }
 
@@ -472,7 +479,7 @@ document.addEventListener("submit",event=>{
     const target=value('date');
     const candidate={start:toMinute(value('start')),minutes:Number(value('minutes'))};
     if (candidate.start+candidate.minutes>1440 || [...timeline(data,target),...blockers(data,target)].some(row=>overlaps(row,candidate))) {
-      dialog.querySelector('.dialog-error').textContent='Choose an open slot within the same date.';
+      dialogError('Choose an open slot within the same date.');
       return;
     }
     void save('planner_move',{date:target,source_date:meta.source.date,source_key:meta.source.key,...candidate},'Catch-up scheduled.',{close:true});
@@ -541,13 +548,13 @@ document.addEventListener("submit",event=>{
     const candidate={start,minutes};
     const clash=timeline(data,date).find(row=>row.key!==meta.row.key && overlaps(row,candidate));
     const eventClash=blockers(data,date).find(row=>overlaps(row,candidate));
-    if (clash || start+minutes>1440 || (eventClash && !values.has('allow_conflict'))) { dialog.querySelector(".dialog-error").textContent=clash || eventClash ? "This time overlaps "+(clash??eventClash).title+"." : "The block must end on the same date."; return; }
+    if (clash || start+minutes>1440 || (eventClash && !values.has('allow_conflict'))) { dialogError(clash || eventClash ? "This time overlaps "+(clash??eventClash).title+"." : "The block must end on the same date."); return; }
     void save(state.plannerError?"override":"planner_adjust",{date,key:meta.row.key,start,minutes,allow_conflict:values.has('allow_conflict')},"Day’s block updated.",{close:true});
   }
   if (kind==="event") {
     const start=value("start") ? toMinute(value("start")) : null;
     const minutes=start===null ? null : Number(value("minutes"));
-    if (start!==null && (!minutes || minutes>1440 || (state.plannerError && start+minutes>1440))) { dialog.querySelector(".dialog-error").textContent="Enter a valid duration."; return; }
+    if (start!==null && (!minutes || minutes>1440 || (state.plannerError && start+minutes>1440))) { dialogError("Enter a valid duration."); return; }
     void save(state.plannerError?"event":"planner_event",{id:meta.event?.id??crypto.randomUUID(),date:value("date"),title:value("title"),kind:value("kind"),
       start,minutes,blocking:values.has('blocking'),notes:value("notes"),done:values.has("done")},"Event saved.",{close:true});
   }
